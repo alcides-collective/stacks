@@ -7,7 +7,8 @@ export interface ClaimView extends Claim {
   card: string; state: State; age: number; path: string; label: string; short: string; successorPath?: string; successorLabel?: string;
   findUrl?: string;  // the source address with a text fragment, so a browser can scroll to the quote
 }
-export interface PieceView { html: string; age: number; state: State | 'own'; lead?: boolean }
+export interface Rest { checked: string; valid_until: string; history: boolean }
+export interface PieceView { html: string; age: number; state: State | 'own'; lead?: boolean; rests: Rest[] }
 export interface BlockView { kind: 'p' | 'ul' | 'ol' | 'pending' | 'omitted'; items: PieceView[][] }
 export interface Counts { valid: number; unchecked: number; not_yet_checked: number; history: number; pending: number; total: number }
 export interface CardView {
@@ -61,9 +62,11 @@ export function cardView(card: Card, on: string, asof: string | null = null): Ca
     kind: b.kind,
     items: b.items.map((item) => pieces(item, card.topic).map((p) => {
       let a = 0; let state: State | 'own' = p.refs.length ? 'valid' : 'own';
+      const rests: Rest[] = [];
       for (const r of p.refs) {
         const f = lookup(r.card, r.id);
         if (!f) continue;
+        rests.push({ checked: f.claim.checked, valid_until: f.claim.valid_until, history: f.history });
         const s = claimState(f.claim.checked, f.claim.valid_until, on, f.history);
         const x = s === 'history' ? 1 : age(f.claim.checked, f.claim.valid_until, on);
         if (x >= a) a = x;
@@ -71,7 +74,7 @@ export function cardView(card: Card, on: string, asof: string | null = null): Ca
         else if (s === 'unchecked' && state !== 'history') state = 'unchecked';
         else if (s === 'not_yet_checked' && state === 'valid') state = 'not_yet_checked';
       }
-      return { html: inline(p.md, card.topic, href, known), age: a, state, lead: p.lead };
+      return { html: inline(p.md, card.topic, href, known), age: a, state, lead: p.lead, rests };
     })),
   }));
   const live = claims.filter((c) => !c.pending);
