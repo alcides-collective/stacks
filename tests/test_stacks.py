@@ -445,6 +445,15 @@ It does not measure waves, and in a northerly gale the water at the ferry berth 
         self.assertFalse(ok)
         self.assertIn("number 20 of the original is not in the translation", out)
 
+    def test_day_month_dates_are_not_numbers(self):
+        self.edit("tide-gauge", "największa różnica w 2026 r. to 3 centymetry [c2].", "największa różnica w kontroli z 10.11 (raport 12.11.2026, 17,5 strony) to 3 centymetry [c2].")
+        self.en.write_text(self.en.read_text().replace("the largest difference in 2026 was 3 centimetres [c2].", "the largest difference in the check of 10 November (report of 12 Nov 2026, 17.5 pages) was 3 centimetres [c2]."))
+        ok, out = self.check()
+        self.assertTrue(ok, out)
+        self.en.write_text(self.en.read_text().replace("check of 10 November", "check of 11 November"))
+        ok, out = self.check()
+        self.assertIn("number 10.11 of the original is not in the translation", out)
+
     def test_non_english_quote_needs_a_paraphrase(self):
         page = self.lib.pages / "wren-tide-gauge-2026-11-20-1130.md"
         page.write_text(page.read_text() + "\nOdczyty są publikowane jako otwarte dane, jeden plik na miesiąc.\n")

@@ -252,6 +252,9 @@ def structure_fails(pub, topic, orig, en, notes):
     return fails
 
 
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+
 def number_hits(orig, en):
     """Every number of an original claim or block should be in its translation. A difference is a soft hit."""
     fm, sections, claims, _ = orig
@@ -261,14 +264,26 @@ def number_hits(orig, en):
 
     def nums(text):
         return {v for _, vals, _ in core.numbers_in(text) for v in vals}, {tok: vals for tok, vals, _ in core.numbers_in(text)}
+
+    def missing(tok, vals, have, text):
+        if vals & have:
+            return False
+        # "10.11" or "10.11.2026" in a language that writes dates day.month: fine when the translation names that day and month
+        m = re.fullmatch(r"(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?", tok)
+        if m and 1 <= int(m.group(1)) <= 31 and 1 <= int(m.group(2)) <= 12:
+            month = MONTHS[int(m.group(2)) - 1]
+            if re.search(rf"\b{month[:3]}", text) and re.search(rf"(?<![\d.,]){int(m.group(1))}(?![\d.,]\d)", text) and (not m.group(3) or m.group(3) in text):
+                return False
+        return True
     for c in claims:
         t = e.get(c["id"])
         if not t:
             continue
-        have, _ = nums(t["claim"] + " " + t.get("reason", ""))
+        text = t["claim"] + " " + t.get("reason", "")
+        have, _ = nums(text)
         _, toks = nums(c["claim"])
         for tok, vals in toks.items():
-            if not vals & have:
+            if missing(tok, vals, have, text):
                 hits.append((f"number:{c['id']}:{tok}", f"{c['id']}: number {tok} of the original claim is not in the translation"))
     ob, eb = blocks(sections.get("Conclusions", "")), blocks(esec.get("Conclusions", ""))
     if len(ob) == len(eb):
@@ -278,7 +293,7 @@ def number_hits(orig, en):
             have, _ = nums(block_text(b))
             _, toks = nums(block_text(a))
             for tok, vals in toks.items():
-                if not vals & have:
+                if missing(tok, vals, have, block_text(b)):
                     hits.append((f"number:b{i}:{tok}", f"conclusions block {i}: number {tok} of the original is not in the translation"))
     return hits
 
