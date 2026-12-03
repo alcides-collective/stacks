@@ -1,0 +1,10 @@
+---
+import Layout from '@theme/Layout.astro';
+import Changes from '@theme/Changes.astro';
+import { context } from '@lib/context';
+import { events } from '@lib/view';
+const ctx = context(Astro);
+---
+<Layout ctx={ctx} title="Changes" description="What changed in the cards: new cards and claims, renewals, moves to History, and claims whose valid-until date has passed.">
+  <Changes ctx={ctx} events={events(ctx.on, ctx.asof)} />
+</Layout>

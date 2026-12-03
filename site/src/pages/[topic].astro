@@ -1,0 +1,15 @@
+---
+import Layout from '@theme/Layout.astro';
+import Card from '@theme/Card.astro';
+import NotFound from '@theme/NotFound.astro';
+import { context } from '@lib/context';
+import { library } from '@lib/data';
+import { cardView } from '@lib/view';
+const ctx = context(Astro);
+const card = library().byTopic.get(Astro.params.topic!);
+if (!card) Astro.response.status = 404;
+const view = card && cardView(card, ctx.on, ctx.asof);
+---
+{view
+  ? <Layout ctx={ctx} title={view.title} description={view.description} card={view}><Card ctx={ctx} card={view} /></Layout>
+  : <Layout ctx={ctx} title="Not found"><NotFound ctx={ctx} /></Layout>}

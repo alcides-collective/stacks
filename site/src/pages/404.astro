@@ -1,0 +1,8 @@
+---
+import Layout from '@theme/Layout.astro';
+import NotFound from '@theme/NotFound.astro';
+import { context } from '@lib/context';
+const ctx = context(Astro);
+Astro.response.status = 404;
+---
+<Layout ctx={ctx} title="Not found"><NotFound ctx={ctx} /></Layout>

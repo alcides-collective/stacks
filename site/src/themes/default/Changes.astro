@@ -1,0 +1,15 @@
+---
+import type { Ctx } from '@lib/context';
+import type { Event } from '@lib/view';
+import { human } from '@lib/state';
+interface Props { ctx: Ctx; events: Event[] }
+const { events } = Astro.props;
+---
+<h1>Changes</h1>
+<p class="mute">New cards and claims, renewals, moves to History, and claims whose valid-until date has passed. Also as <a href="/feed.xml">Atom</a> and <a href="/feed.json">JSON Feed</a>.</p>
+<ul class="list">
+{events.map((e) => (
+  <li id={e.id}><a href={e.path}>{e.title}</a>
+    <p class="meta"><time datetime={e.date}>{human(e.date)}</time> · <span class={e.kind === 'claims-expired' ? 'unchecked' : undefined}>{e.text}</span>{e.claims.length > 0 && e.claims.length <= 12 && <> ({e.claims.join(', ')})</>}</p></li>
+))}
+</ul>

@@ -120,12 +120,16 @@ def main(argv=None):
     if cmd in ("build", "serve"):
         base = lib.cfg_path.parent if lib.cfg_path else lib.root
         data = Path(opt(rest, "--data") or opt(rest, "--out") or base / "build" / "data").resolve()
-        if cmd == "build" or not data.exists():
-            if data.exists():
-                import shutil
-                shutil.rmtree(data)
-            publish.export(pub, data)
+        if data.exists() and any(data.iterdir()):
+            if not (data / "manifest.json").exists():
+                sys.exit(f"stacks {cmd}: {data} is not empty and is not an earlier export (no manifest.json); refusing to replace it")
+            import shutil
+            shutil.rmtree(data)
+        publish.export(pub, data)
         env = {"STACKS_DATA": str(data)}
+        theme = (lib.cfg.get("site") or {}).get("theme")
+        if theme:
+            env["STACKS_THEME"] = str((base / theme).resolve())
         if cmd == "build":
             return node(["npm", "run", "build"], env)
         return node(["npm", "run", "dev"], env)

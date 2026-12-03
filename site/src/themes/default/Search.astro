@@ -1,0 +1,16 @@
+---
+import type { Ctx } from '@lib/context';
+interface Props { ctx: Ctx; query: string; cards: any[]; claims: any[]; total: number }
+const { ctx, query, cards, claims, total } = Astro.props;
+---
+<h1>Search</h1>
+<form action="/search" method="get" role="search">
+  {ctx.asof && <input type="hidden" name="asof" value={ctx.asof}>}
+  <p><input type="search" name="q" value={query} aria-label="Search claims and cards" maxlength="200" autofocus> <button type="submit">Search</button></p>
+</form>
+{query && <p class="meta">{total === 0 ? `Nothing found for “${query}”.` : `${total} result${total === 1 ? '' : 's'} for “${query}”${total > cards.length + claims.length ? `, the first ${cards.length + claims.length} shown` : ''}.`}</p>}
+{cards.length > 0 && <ul class="list">{cards.map((c) => <li><a href={c.path}>{c.title}</a><p>{c.description}</p></li>)}</ul>}
+{claims.length > 0 && <ul class="list">{claims.map((c) => (
+  <li><a href={c.path}>{c.claim}</a>
+    <p class="meta">{c.cardTitle} · {c.id} · <span class={c.state === 'unchecked' ? 'unchecked' : undefined}>{c.short}</span></p></li>
+))}</ul>}

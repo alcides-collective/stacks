@@ -1,0 +1,4 @@
+{
+  "extends": "astro/tsconfigs/base",
+  "compilerOptions": { "baseUrl": ".", "paths": { "@lib/*": ["src/lib/*"], "@theme/*": ["src/themes/default/*"] } }
+}

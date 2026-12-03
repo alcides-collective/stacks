@@ -1,0 +1,7 @@
+---
+import type { Ctx } from '@lib/context';
+interface Props { ctx: Ctx }
+const { ctx } = Astro.props;
+---
+<h1>Not found</h1>
+<p>There is no card or claim at this address. <a href={ctx.link('/')}>All cards</a></p>

@@ -1,0 +1,46 @@
+---
+import './theme.css';
+import type { Ctx } from '@lib/context';
+import { human } from '@lib/state';
+interface Props { ctx: Ctx; title: string; description?: string; card?: any; claim?: any; noindex?: boolean }
+const { ctx, title, description, noindex } = Astro.props;
+const full = title === ctx.site.title ? title : `${title} · ${ctx.site.title}`;
+const canonical = ctx.base + ctx.path.replace(/\/$/, '') || ctx.base + '/';
+const back = Astro.url.pathname + (() => { const q = new URLSearchParams(Astro.url.search); q.delete('asof'); const s = q.toString(); return s ? `?${s}` : ''; })();
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{full}</title>
+{description && <meta name="description" content={description}>}
+{(noindex || ctx.preview || ctx.asof) && <meta name="robots" content="noindex">}
+<link rel="canonical" href={canonical}>
+<link rel="alternate" type="application/atom+xml" title={`${ctx.site.title}: changes`} href="/feed.xml">
+<link rel="alternate" type="application/feed+json" title={`${ctx.site.title}: changes`} href="/feed.json">
+<meta property="og:title" content={full}>
+{description && <meta property="og:description" content={description}>}
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="site">
+  <a class="name" href={ctx.link('/')}>{ctx.site.title}</a>
+  <nav aria-label="Site"><a href={ctx.link('/')}>Cards</a><a href={ctx.link('/changes')}>Changes</a><a href={ctx.link('/about')}>About</a></nav>
+  <form action="/search" method="get" role="search">
+    {ctx.asof && <input type="hidden" name="asof" value={ctx.asof}>}
+    <input type="search" name="q" aria-label="Search claims and cards" placeholder="Search" maxlength="200">
+    <button type="submit">Search</button>
+  </form>
+</header>
+<main id="main">
+{ctx.asof && <p class="asof">The states on this page are worked out for {human(ctx.asof)}, from today's edition of the cards. It is not a copy of the page as it was that day. <a href={back}>Back to today</a></p>}
+<slot />
+</main>
+<footer class="site">
+  <p>A claim says what its source said on the day it was checked. The valid-until date is when it should be checked again.</p>
+  <p>Cards: {ctx.site.cards_license_url ? <a href={ctx.site.cards_license_url}>{ctx.site.cards_license}</a> : ctx.site.cards_license}{ctx.site.author && <>, {ctx.site.author_url ? <a href={ctx.site.author_url}>{ctx.site.author}</a> : ctx.site.author}</>}. Quotes belong to their sources. {ctx.site.contact && <a href={ctx.site.contact}>Send a correction</a>}</p>
+  <p><a href="/cards.json">Data</a> · <a href="/feed.xml">Feed</a> · <a href="/llms.txt">llms.txt</a> · <a href={ctx.link('/about') + '#agents'}>MCP</a></p>
+</footer>
+</body>
+</html>

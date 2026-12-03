@@ -1,0 +1,31 @@
+---
+import type { Ctx } from '@lib/context';
+import type { CardView } from '@lib/view';
+import { human } from '@lib/state';
+import ClaimItem from './ClaimItem.astro';
+interface Props { ctx: Ctx; card: CardView }
+const { ctx, card } = Astro.props;
+const cls = (p: any) => (p.state === 'own' ? undefined : `s-${p.state}`);
+---
+<h1>{card.title}</h1>
+<p class="mute">{card.description}</p>
+<p class="meta">{card.counts.valid} valid{card.counts.unchecked > 0 && <>, <span class="unchecked">{card.counts.unchecked} past the valid-until date and not rechecked</span></>}{card.counts.history > 0 && <>, {card.counts.history} in History</>} · last checked {human(card.lastChecked)} · <a href={`/${card.topic}.json`}>JSON</a> · <a href={`/${card.topic}.md`}>Markdown</a></p>
+{card.status === 'behind' && <p class="pending">The original of this card changed after it was translated. {card.waiting.claims > 0 && <>{card.waiting.claims} new claim{card.waiting.claims === 1 ? '' : 's'} and </>}the passages marked below wait for translation.</p>}
+
+<h2 id="conclusions">Conclusions</h2>
+<div class="conclusions">
+{card.blocks.map((b) => b.kind === 'pending' ? <p class="pending">This passage waits for translation: the original changed.</p>
+  : b.kind === 'omitted' ? <p class="np">A passage is not public.</p>
+  : b.kind === 'p' ? <p>{b.items[0].map((p) => p.lead ? <strong>{p.html}{' '}</strong> : <span class={cls(p)} set:html={p.html} />)}</p>
+  : b.kind === 'ol' ? <ol>{b.items.map((it) => <li>{it.map((p) => p.lead ? <strong>{p.html}{' '}</strong> : <span class={cls(p)} set:html={p.html} />)}</li>)}</ol>
+  : <ul>{b.items.map((it) => <li>{it.map((p) => p.lead ? <strong>{p.html}{' '}</strong> : <span class={cls(p)} set:html={p.html} />)}</li>)}</ul>)}
+</div>
+
+<h2 id="claims">Claims</h2>
+{card.claims.map((c) => <ClaimItem claim={c} />)}
+
+{card.history.length > 0 && <>
+  <h2 id="history">History</h2>
+  <p class="meta">Claims that were replaced or withdrawn. They are never deleted, so an old reference still resolves.</p>
+  {card.history.map((c) => <ClaimItem claim={c} />)}
+</>}

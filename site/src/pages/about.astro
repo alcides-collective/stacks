@@ -1,0 +1,11 @@
+---
+import Layout from '@theme/Layout.astro';
+import About from '@theme/About.astro';
+import { context } from '@lib/context';
+import { library } from '@lib/data';
+import { totals } from '@lib/view';
+const ctx = context(Astro);
+---
+<Layout ctx={ctx} title="About" description="What this reading room is, what the dates mean, the licence, and how to connect an agent.">
+  <About ctx={ctx} totals={totals(ctx.on)} domains={library().domains} />
+</Layout>

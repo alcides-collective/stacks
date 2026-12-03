@@ -1,0 +1,12 @@
+---
+import Layout from '@theme/Layout.astro';
+import Home from '@theme/Home.astro';
+import { context } from '@lib/context';
+import { library } from '@lib/data';
+import { cardView, totals } from '@lib/view';
+const ctx = context(Astro);
+const cards = library().cards.map((c) => cardView(c, ctx.on, ctx.asof));
+---
+<Layout ctx={ctx} title={ctx.site.title} description={`${cards.length} research cards. Every claim has a source, a verbatim quote, the date it was checked and a valid-until date.`}>
+  <Home ctx={ctx} cards={cards} totals={totals(ctx.on)} />
+</Layout>

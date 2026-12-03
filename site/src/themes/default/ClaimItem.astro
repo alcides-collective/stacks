@@ -1,0 +1,30 @@
+---
+import type { ClaimView } from '@lib/view';
+import { human } from '@lib/state';
+interface Props { claim: ClaimView; heading?: 'h2' | 'h3' }
+const { claim: c } = Astro.props;
+const H = Astro.props.heading || 'h3';
+---
+{c.state === 'pending' ? (
+  <article class="claim" id={c.id}><H><a class="id" href={c.path}>{c.id}</a><span class="pending">{c.label}</span></H></article>
+) : (
+  <article class:list={['claim', c.state === 'unchecked' && 'unchecked-claim', c.state === 'history' && 'history-claim']} id={c.id}>
+    <H><a class="id" href={c.path}>{c.id}</a><span class="text">{c.claim}</span></H>
+    <blockquote cite={c.source_url} lang={c.quote_language || undefined}>
+      <p>{c.quote}</p>
+      {c.paraphrase && <p class="para" lang="en">Paraphrase, not a quote: {c.paraphrase}</p>}
+    </blockquote>
+    <p class="meta">
+      {c.author && <>{c.author}, </>}
+      {c.source_url ? <a href={c.source_url} rel="noopener">{c.source_host}</a> : c.source_text}{c.tier && <> · {c.tier}</>}
+      {c.findUrl && <> · <a href={c.findUrl} rel="noopener">find the quote in the source</a></>}
+    </p>
+    <p class="meta">
+      {c.state === 'history'
+        ? <>checked on {human(c.checked)}. {c.kind === 'replaced' ? 'Replaced' : c.kind === 'moved' ? 'Moved' : 'Withdrawn'} on {human(c.date || '')}{c.successorPath && <> {c.kind === 'moved' ? 'to' : 'by'} <a href={c.successorPath}>{c.successorLabel}</a></>}{c.successor_private && <> (the successor is not public)</>}{c.reason && <>, because {c.reason}</>}.</>
+        : c.state === 'unchecked'
+          ? <>checked on {human(c.checked)}, <span class="unchecked">not rechecked since {human(c.valid_until)}</span></>
+          : c.label}
+    </p>
+  </article>
+)}

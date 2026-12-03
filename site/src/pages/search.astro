@@ -1,0 +1,15 @@
+---
+import Layout from '@theme/Layout.astro';
+import Search from '@theme/Search.astro';
+import { context } from '@lib/context';
+import { search } from '@lib/search';
+import { cardView, claimView } from '@lib/view';
+const ctx = context(Astro);
+const query = (Astro.url.searchParams.get('q') || '').slice(0, 200).trim();
+const { hits, total } = query ? search(query, 60) : { hits: [], total: 0 };
+const cards = hits.filter((h) => !h.claim).map((h) => cardView(h.card, ctx.on, ctx.asof));
+const claims = hits.filter((h) => h.claim).map((h) => ({ ...claimView(h.card, h.claim!, !!h.history, ctx.on, ctx.link), cardTitle: h.card.title }));
+---
+<Layout ctx={ctx} title={query ? `Search: ${query}` : 'Search'} noindex>
+  <Search ctx={ctx} query={query} cards={cards} claims={claims} total={total} />
+</Layout>

@@ -1,0 +1,21 @@
+---
+import type { Ctx } from '@lib/context';
+interface Props { ctx: Ctx; totals: any; domains: Record<string, number> }
+const { ctx, domains } = Astro.props;
+const name = String(ctx.site.mcp_name || 'stacks');
+---
+<h1>About</h1>
+<p>{ctx.site.title} is a reading room of research cards{ctx.site.author && <> kept by {ctx.site.author_url ? <a href={ctx.site.author_url}>{ctx.site.author}</a> : ctx.site.author}</>}. A card answers one question. Under the answer are the claims it stands on, and each claim has a link to its source, a quote copied from that source letter for letter, the date it was checked and a valid-until date.</p>
+<h2>What the dates mean</h2>
+<p>This site does not say that something is true today. It says what the source said on the day the claim was checked. The valid-until date is the day by which the claim should be checked again: {Object.entries(domains).map(([d, n], i, a) => <>{n} days for {d}{i < a.length - 1 ? ', ' : ''}</>)}. After that date the claim stays, marked as not rechecked since that date.</p>
+<p>A claim that a newer source overturned is not deleted or rewritten. It moves to History with the date, the reason and its successor, so an old reference still leads somewhere. Each claim has a permanent address, <code>/card/cN</code>, written <code>[[card#cN]]</code> in documents.</p>
+<p>Add <code>?asof=YYYY-MM-DD</code> to any address to see the states worked out for another day. This recomputes today's edition; it is not an archive.</p>
+<h2>Quotes{ctx.sourceLanguage && ' and translation'}</h2>
+<p>Quotes are verbatim and stay in the language of the source. When a quote is not in English, an English paraphrase follows it, marked as a paraphrase and without quote marks.{ctx.sourceLanguage && <> The cards are written in another language ({ctx.sourceLanguage}) and translated; quotes, links and dates are carried over mechanically and are never retyped.</>} The quotes belong to their authors and publishers and are shown as short citations with a link to the source.</p>
+<h2>Licence and corrections</h2>
+<p>The cards (questions, conclusions, claims) are under {ctx.site.cards_license_url ? <a href={ctx.site.cards_license_url}>{ctx.site.cards_license}</a> : ctx.site.cards_license}{ctx.site.author && <>, {ctx.site.author}</>}. {ctx.site.contact && <>Found a mistake, or are you the author of a quoted text and want it changed or removed? <a href={ctx.site.contact}>Write</a>.</>}</p>
+<h2 id="agents">For agents</h2>
+<p>An MCP server is at <code>{ctx.base}/mcp</code>: Streamable HTTP, read-only, no key, {`60`} requests a minute. Tools: <code>search</code>, <code>list_cards</code>, <code>get_card</code>, <code>get_claim</code>, <code>check_references</code>.</p>
+<pre>claude mcp add --transport http {name} {ctx.base}/mcp</pre>
+<p>Without MCP: <a href="/llms.txt">llms.txt</a>, <a href="/cards.json">cards.json</a>, <a href="/claims.ndjson">claims.ndjson</a>, <code>/card.json</code>, <code>/card.md</code>, <code>/card/cN.json</code>, and the change feed as <a href="/feed.xml">Atom</a> or <a href="/feed.json">JSON Feed</a>.</p>
+{ctx.site.tool_url && <><h2>The tool</h2><p>This reading room is built with <a href={String(ctx.site.tool_url)}>stacks</a>, an open tool for keeping such a library: the card format, the gates that check every quote against the saved page, and this site.</p></>}

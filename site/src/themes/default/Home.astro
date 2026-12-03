@@ -1,0 +1,18 @@
+---
+import type { Ctx } from '@lib/context';
+import type { CardView } from '@lib/view';
+import { human } from '@lib/state';
+interface Props { ctx: Ctx; cards: CardView[]; totals: any }
+const { ctx, cards, totals: t } = Astro.props;
+---
+<h1>{ctx.site.title}</h1>
+<p>{t.cards} cards, {t.valid + t.unchecked} claims. On {ctx.onHuman}, {t.valid} are within their valid-until date{t.unchecked > 0 && <>, <span class="unchecked">{t.unchecked} have not been rechecked since it passed</span></>}{t.history > 0 && <>, and {t.history} were replaced or withdrawn and stay in History</>}.</p>
+<ul class="list">
+{cards.map((c) => (
+  <li>
+    <a href={c.path}>{c.title}</a>
+    <p>{c.description}</p>
+    <p class="meta">{c.counts.valid} valid{c.counts.unchecked > 0 && <>, <span class="unchecked">{c.counts.unchecked} not rechecked</span></>}{c.counts.history > 0 && <>, {c.counts.history} in History</>} · last checked {human(c.lastChecked)}</p>
+  </li>
+))}
+</ul>

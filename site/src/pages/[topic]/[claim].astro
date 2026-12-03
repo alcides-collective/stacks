@@ -1,0 +1,17 @@
+---
+import Layout from '@theme/Layout.astro';
+import Claim from '@theme/Claim.astro';
+import NotFound from '@theme/NotFound.astro';
+import { context } from '@lib/context';
+import { library, findClaim } from '@lib/data';
+import { cardView } from '@lib/view';
+const ctx = context(Astro);
+const card = library().byTopic.get(Astro.params.topic!);
+const found = card && /^c\d+$/.test(Astro.params.claim!) ? findClaim(card, Astro.params.claim!) : null;
+if (!found) Astro.response.status = 404;
+const view = found && cardView(card!, ctx.on, ctx.asof);
+const claim = view && view.all.find((c) => c.id === Astro.params.claim);
+---
+{view && claim
+  ? <Layout ctx={ctx} title={`${claim.id} · ${view.title}`} description={claim.claim || view.description} card={view} claim={claim}><Claim ctx={ctx} card={view} claim={claim} /></Layout>
+  : <Layout ctx={ctx} title="Not found"><NotFound ctx={ctx} /></Layout>}

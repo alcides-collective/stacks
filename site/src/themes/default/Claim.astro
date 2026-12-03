@@ -1,0 +1,17 @@
+---
+import type { Ctx } from '@lib/context';
+import type { CardView, ClaimView } from '@lib/view';
+import ClaimItem from './ClaimItem.astro';
+interface Props { ctx: Ctx; card: CardView; claim: ClaimView }
+const { ctx, card, claim } = Astro.props;
+const i = card.all.findIndex((c) => c.id === claim.id);
+const prev = card.all[i - 1], next = card.all[i + 1];
+---
+<p class="meta"><a href={card.path}>{card.title}</a></p>
+<ClaimItem claim={claim} heading="h2" />
+<dl>
+  <dt>Address</dt><dd><a href={`/${card.topic}/${claim.id}`}>{ctx.base}/{card.topic}/{claim.id}</a></dd>
+  <dt>In a document</dt><dd><code>[[{card.topic}#{claim.id}]]</code></dd>
+  <dt>As data</dt><dd><a href={`/${card.topic}/${claim.id}.json`}>JSON</a></dd>
+</dl>
+<p class="meta">{prev && <a href={prev.path} rel="prev">← {prev.id}</a>}{prev && next && ' · '}{next && <a href={next.path} rel="next">{next.id} →</a>}</p>
