@@ -1,0 +1,9 @@
+[
+ {"checked": "2026-11-18", "valid_until": "2027-02-16", "on": "2026-11-17", "history": false, "state": "not_yet_checked"},
+ {"checked": "2026-11-18", "valid_until": "2027-02-16", "on": "2026-11-18", "history": false, "state": "valid"},
+ {"checked": "2026-11-18", "valid_until": "2027-02-16", "on": "2027-02-16", "history": false, "state": "valid"},
+ {"checked": "2026-11-18", "valid_until": "2027-02-16", "on": "2027-02-17", "history": false, "state": "unchecked"},
+ {"checked": "2026-11-18", "valid_until": "2027-02-16", "on": "2030-01-01", "history": false, "state": "unchecked"},
+ {"checked": "2026-11-18", "valid_until": "2027-02-16", "on": "2026-12-01", "history": true, "state": "history"},
+ {"checked": "2026-11-18", "valid_until": "2027-02-16", "on": "2020-01-01", "history": true, "state": "history"}
+]

@@ -1,0 +1,26 @@
+# The example library: three invented cards about an invented harbour town. Nothing here is real.
+[library]
+root = "."
+cards = "cards"
+pages = "pages"
+language = "en"
+keep_days = 60
+git = false
+
+[domains]
+ai = 30
+design = 180
+law = 365
+other = 90
+
+[publish]
+dir = "publish"
+
+[site]
+title = "Port Wren stacks"
+url = "http://localhost:4321"
+author = "The Port Wren Reading Circle (invented)"
+contact = "https://portwren.example/contact"
+cards_license = "CC BY 4.0"
+cards_license_url = "https://creativecommons.org/licenses/by/4.0/"
+mcp_name = "port-wren-stacks"

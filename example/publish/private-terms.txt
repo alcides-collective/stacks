@@ -1,0 +1,3 @@
+# Words that must never appear in public text, one per line. "soft: word" asks for an acknowledgement instead.
+Saltmarsh Lane
+soft: Reading Circle
