@@ -50,6 +50,8 @@ export function inline(md: string, topic: string, href: (card: string, id?: stri
   s = s.replace(/\[([^\[\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, t, u) => `<a href="${u}" rel="noopener">${t}</a>`);
   s = s.replace(EXT, (m, card, id) => known(card, id)
     ? `<a class="ref ext" href="${href(card, id)}">${card} ${id}</a>` : '<span class="np">not public</span>');
+  s = s.replace(/\[\[([a-z0-9][a-z0-9-]*)\]\]/g, (_, card) => known(card, '')
+    ? `<a class="ref ext" href="${href(card)}">${card}</a>` : 'a card that is not public');
   s = s.replace(/(?<!\[)\[([^\[\]]*\bc\d+\b[^\[\]]*)\](?![\](])/g, (_, inner: string) =>
     '<span class="refs">' + (inner.match(/\bc\d+\b/g) || []).map((id) =>
       known(topic, id) ? `<a class="ref" href="${href(topic, id)}">${id}</a>` : '').filter(Boolean).join(' ') + '</span>');

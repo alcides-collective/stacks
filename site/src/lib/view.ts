@@ -57,7 +57,7 @@ export function cardView(card: Card, on: string, asof: string | null = null): Ca
   for (const c of [...claims, ...history]) counts[c.state]++;
   // a reference to a claim of the same card jumps within the page; the claim's own page stays its permanent address
   const href = (t: string, id?: string) => (id ? (t === card.topic ? `${link(`/${t}`)}#${id}` : link(`/${t}/${id}`)) : link(`/${t}`));
-  const known = (t: string, id: string) => !!lookup(t, id);
+  const known = (t: string, id: string) => (id ? !!lookup(t, id) : library().byTopic.has(t));
   const blocks: BlockView[] = card.conclusions.map((b) => ({
     kind: b.kind,
     items: b.items.map((item) => pieces(item, card.topic).map((p) => {

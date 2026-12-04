@@ -316,6 +316,13 @@ class Export(Base):
         self.assertIn("[not public], [c2]", card["conclusions"][0]["items"][0])
         self.assertTrue("installed in 1998" not in (out / "cards/tide-gauge.md").read_text())
 
+    def test_a_mention_of_a_whole_card(self):
+        self.edit("lighthouse-lamp", "The character did not change:", "See also [[tide-gauge]] and [[harbour-master-notes]]. The character did not change:")
+        rep, out = self.export()
+        text = json.loads((out / "cards/lighthouse-lamp.json").read_text())["conclusions"][0]["items"][0]
+        self.assertIn("See also [[tide-gauge]] and a card that is not public.", text)
+        self.assertTrue("harbour-master" not in self.everything(out))
+
     def test_card_failing_its_own_gate_is_held(self):
         self.edit("tide-gauge", "- quote: The largest difference was 3 centimetres", "- quote: The largest difference was 9 centimetres")
         rep, _ = self.export()

@@ -568,6 +568,8 @@ def resolve_refs(card, public):
             c, cid = m.group(1).split("#")
             return m.group(0) if cid in public.get(c, set()) else NOT_PUBLIC
         md = core.REF_RE.sub(ext, md)
+        # a mention of a whole card, [[card]], is not evidence: it stays when that card is public, and is named no further when it is not
+        md = re.sub(r"\[\[([a-z0-9][a-z0-9-]*)\]\]", lambda m: m.group(0) if m.group(1) in public else "a card that is not public", md)
 
         def loc(m):
             ids = re.findall(r"\bc\d+\b", m.group(1))
