@@ -54,7 +54,7 @@ export function inline(md: string, topic: string, href: (card: string, id?: stri
     '<span class="refs">' + (inner.match(/\bc\d+\b/g) || []).map((id) =>
       known(topic, id) ? `<a class="ref" href="${href(topic, id)}">${id}</a>` : '').filter(Boolean).join(' ') + '</span>');
   s = s.replace(/\[not public\]/g, '<span class="np">not public</span>');
-  s = s.replace(/\[omitted\]/g, '<span class="np">a passage is not public</span>');
+  s = s.replace(/\[omitted\]/g, '<span class="np" title="A passage here is not public">[…]</span>');
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>');
   s = s.replace(/(^|[\s(])_([^_\s][^_]*)_(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>');
