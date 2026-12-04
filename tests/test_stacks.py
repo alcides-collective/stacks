@@ -336,6 +336,11 @@ class Export(Base):
         self.assertIn("[not public], [c2]", card["conclusions"][0]["items"][0])
         self.assertTrue("installed in 1998" not in (out / "cards/tide-gauge.md").read_text())
 
+    def test_a_lead_in_with_its_list_right_under_it(self):
+        b = publish.blocks("Intro [c1].\n\n**What follows.**\n- one [c2]\n- two\n  goes on\n\nLast.")
+        self.assertEqual([x["kind"] for x in b], ["p", "p", "ul", "p"])
+        self.assertEqual(b[2]["items"], ["one [c2]", "two goes on"])
+
     def test_a_mention_of_a_whole_card(self):
         self.edit("lighthouse-lamp", "The character did not change:", "See also [[tide-gauge]] and [[harbour-master-notes]]. The character did not change:")
         rep, out = self.export()

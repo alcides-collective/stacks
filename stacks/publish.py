@@ -70,6 +70,11 @@ def blocks(text):
             continue
         ul = re.compile(r"^\s*[-*]\s+")
         ol = re.compile(r"^\s*\d+[.)]\s+")
+        # a lead-in line with its list right under it, no blank line between: a paragraph, then the list
+        first = next((i for i, l in enumerate(lines) if ul.match(l) or ol.match(l)), 0)
+        if first:
+            out.append({"kind": "p", "items": [" ".join(l.strip() for l in lines[:first])]})
+            lines = lines[first:]
         for kind, pat in (("ul", ul), ("ol", ol)):
             if pat.match(lines[0]):
                 items = []
