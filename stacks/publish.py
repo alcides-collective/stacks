@@ -53,6 +53,18 @@ class Pub:
     def blacklist(self):
         return set(self.lines("blacklist.txt"))
 
+    def holds(self):
+        """holds.txt: `topic | reason`, one card per line. A card the reader holds back until its owner decides.
+        Unlike the blacklist it is a working list: the reason is shown in every report."""
+        p = self.dir / "holds.txt"
+        out = {}
+        if p.exists():
+            for l in p.read_text().splitlines():
+                if l.strip() and not l.lstrip().startswith("#"):
+                    t, _, why = l.partition("|")
+                    out[t.strip()] = why.strip() or "no reason given"
+        return out
+
     def terms(self):
         hard, soft = [], list(self.soft_terms)
         for l in self.lines("private-terms.txt"):
@@ -735,6 +747,9 @@ def gate_one(pub, topic, black, terms, with_pages=True):
     acceptance. The scan and the reference check run later, on the final payload (see export)."""
     if topic in black:
         return {"topic": topic, "card": None, "reason": "blacklist"}
+    held = pub.holds()
+    if topic in held:
+        return {"topic": topic, "card": None, "reason": "held by the reader: " + held[topic]}
     notes = read_notes(pub, topic)
     accepted = None
     # the card's own gate comes first: a quote that is not verbatim in its saved page is not published as a quote
