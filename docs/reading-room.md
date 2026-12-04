@@ -69,6 +69,7 @@ body answers 400. Requests are limited per client address and answer 429 with `R
 | `STACKS_TRUST_PROXY=1` | take the client address from the reverse proxy's headers; set it only behind a proxy that writes them itself |
 | `STACKS_LIMIT_PAGE`, `STACKS_LIMIT_SEARCH`, `STACKS_LIMIT_MCP` | requests a minute per client: 300, 30, 60 |
 | `STACKS_MCP_ORIGINS` | browser origins allowed to call `/mcp`, comma-separated |
+| `STACKS_REGISTRY_AUTH` | the MCP Registry proof line (`v=MCPv1; k=ed25519; p=…`, a public key), served at `/.well-known/mcp-registry-auth` |
 
 ## Themes
 
@@ -100,5 +101,11 @@ from its quickstart when you submit; the description is limited to 100 character
 }
 ```
 
-A name in your domain's namespace is proved with a file at `/.well-known/mcp-registry-auth` or a DNS record;
-the file can be served by the reverse proxy.
+A name in your domain's namespace (`com.example.stacks/…` for `stacks.example.com`) is proved by a file at
+`/.well-known/mcp-registry-auth`. Generate a key pair as the registry's authentication guide says, put the public
+line into `STACKS_REGISTRY_AUTH`, and the room serves it. The private key stays with you:
+
+```bash
+mcp-publisher login http --domain stacks.example.com --private-key <hex of the private key>
+mcp-publisher publish
+```
