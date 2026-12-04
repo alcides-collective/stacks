@@ -6,6 +6,8 @@ allow as a reading room, and serves them to other people's agents through a read
 
 A card does not say that something is true today. It says what a source said on the day it was checked.
 
+A library published with it: https://stacks.jakubdudek.com (its MCP server: `https://stacks.jakubdudek.com/mcp`).
+
 ## What is in the box
 
 - **The card format** (`docs/format.md`): plain Markdown, one file per question. Conclusions in your own words,
