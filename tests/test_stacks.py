@@ -458,6 +458,34 @@ It does not measure waves, and in a northerly gale the water at the ferry berth 
         ok, out = self.check()
         self.assertTrue(ok, out)
 
+    def test_public_name(self):
+        """With `slugs` on, the card goes out under the name its English file gives it, and its name in the library stays in."""
+        self.pub.slugs = True
+        ok, out = self.check()
+        self.assertFalse(ok)
+        self.assertIn("front matter 'slug' is missing", out)
+        s = self.en.read_text()
+        for bad, expect in (("Port Wren", "not lower-case words"), ("harbour-master-notes", "already the name of another card")):
+            self.en.write_text(s.replace("topic: tide-gauge\n", f"topic: tide-gauge\nslug: {bad}\n"))
+            ok, out = self.check()
+            self.assertIn(expect, out)
+        self.en.write_text(s.replace("topic: tide-gauge\n", "topic: tide-gauge\nslug: port-wren-gauge\n"))
+        rc, out = self.accept()
+        self.assertEqual(rc, 0, out)
+        rep, out = self.export()
+        self.assertEqual(rep["names"], {"tide-gauge": "port-wren-gauge"})
+        card = json.loads((out / "cards/port-wren-gauge.json").read_text())
+        self.assertEqual(card["topic"], "port-wren-gauge")
+        self.assertEqual(json.loads((out / "index.json").read_text())["cards"], ["port-wren-gauge"])
+        self.assertIn("/port-wren-gauge", (out / "cards/port-wren-gauge.md").read_text())
+        self.assertTrue("tide-gauge" not in re.sub(r"https?://[^\s\"]+", "", "\n".join(p.name + p.read_text() for p in out.rglob("*") if p.is_file())))  # the source addresses happen to hold the word
+        self.assertEqual(json.loads((out / "changes.json").read_text())[0]["card"], "port-wren-gauge")
+        # the library name written out in the English text holds the card
+        self.en.write_text(self.en.read_text().replace("It is a float gauge", "It is (see tide-gauge) a float gauge"))
+        self.accept()
+        rep, _ = self.export()
+        self.assertIn("names a card by its name in the library", rep["held"]["tide-gauge"])
+
     def test_number_parity_is_a_soft_hit(self):
         self.en.write_text(self.en.read_text().replace("up to 20 centimetres higher", "up to 30 centimetres higher"))
         ok, out = self.check()

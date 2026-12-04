@@ -34,6 +34,9 @@ class Pub:
         self.dir = (base / cfg.get("dir", "publish")).resolve()
         self.translate = bool(cfg.get("translate", False))
         self.source_language = cfg.get("source_language", "")
+        # public names: every English file must name the card for the public (`slug:`), and the source-language
+        # name of a card never leaves the library
+        self.slugs = bool(cfg.get("slugs", False))
         self.long_quote = int(cfg.get("long_quote", 300))
         self.soft_terms = list(cfg.get("soft_terms", []))
         self.usernames = [Path.home().name, *cfg.get("usernames", [])]
@@ -86,6 +89,8 @@ def block_text(b):
     return "\n".join(b["items"])
 
 
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+ANYREF = re.compile(r"\[\[([a-z0-9][a-z0-9-]*)(#c\d+)?\]\]")
 REFGROUP = re.compile(r"\[\[[a-z0-9][a-z0-9-]*#c\d+\]\]|(?<!\[)\[[^\[\]]*\bc\d+\b[^\[\]]*\](?!\])|" + re.escape(NOT_PUBLIC))
 
 
@@ -165,7 +170,7 @@ def translation_init(pub, topic, force=False):
         print(f"{dst} exists (use --force to overwrite)")
         return 1
     fm, sections, claims, _ = core.parse_card(src.read_text())
-    out = ["---", f"topic: {topic}", "title: TODO", "description: TODO", "aliases: [TODO]", "---", "",
+    out = ["---", f"topic: {topic}", *(["slug: TODO"] if pub.slugs else []), "title: TODO", "description: TODO", "aliases: [TODO]", "---", "",
            "## Conclusions", "",
            "TODO: translate block by block, keep every [cN] and [[card#cN]]; a passage that must stay private becomes [omitted].",
            "", "## Claims", ""]
@@ -205,6 +210,13 @@ def structure_fails(pub, topic, orig, en, notes):
     for k in ("title", "description", "aliases"):
         if not efm.get(k) or "TODO" in str(efm.get(k)):
             fails.append(f"front matter '{k}' is missing")
+    slug = efm.get("slug", "")
+    if pub.slugs and not slug:
+        fails.append("front matter 'slug' is missing: the name of the card in public addresses")
+    if slug and not SLUG.fullmatch(slug):
+        fails.append(f"slug '{slug}' is not lower-case words joined by hyphens")
+    if slug and slug != topic and (slug in pub.lib.topics() or slug in pub.blacklist()):
+        fails.append(f"slug '{slug}' is already the name of another card")
     excluded = set(notes["exclude"])
     o = {c["id"]: c for c in claims}
     e = {c["id"]: c for c in eclaims}
@@ -478,6 +490,8 @@ def assemble(pub, topic, notes, accepted):
         card.update({"title": efm.get("title", ""), "description": efm.get("description", ""),
                      "aliases": efm.get("aliases", []) if isinstance(efm.get("aliases"), list) else [efm.get("aliases", "")],
                      "source_language": pub.source_language})
+        if efm.get("slug"):
+            card["slug"] = efm["slug"]
         pending = set()
         live, hist = [], []
         for c in claims:
@@ -608,6 +622,21 @@ def resolve_refs(card, public):
     return orphans
 
 
+def rename(card, names):
+    """Give the card and every reference in it the public names. `names` is {name in the library: public name}."""
+    sub = lambda text: ANYREF.sub(lambda m: f"[[{names.get(m.group(1), m.group(1))}{m.group(2) or ''}]]", text)
+    for b in card["conclusions"]:
+        b["items"] = [sub(it) for it in b["items"]]
+    for c in card["history"]:
+        s = c.get("successor")
+        if isinstance(s, dict):
+            s["card"] = names.get(s["card"], s["card"])
+        if c.get("reason"):
+            c["reason"] = sub(c["reason"])
+    card["topic"] = names.get(card["topic"], card["topic"])
+    card.pop("slug", None)
+
+
 def card_markdown(card, site):
     """The public card as a card file in the English dialect. Parsed back by the export as its last check."""
     out = ["---", f"topic: {card['topic']}", f"title: {card['title']}", f"description: {card['description']}",
@@ -656,7 +685,7 @@ def card_markdown(card, site):
     return "\n".join(out).rstrip() + "\n"
 
 
-def parity_fails(card, md, original):
+def parity_fails(card, md, original, names=None):
     """The mechanical gate before publication: the public card, parsed back from its own Markdown, carries the
     same claim numbers, the same quotes to the character, the same addresses and the same dates as the original."""
     fm, sections, claims = original
@@ -683,7 +712,7 @@ def parity_fails(card, md, original):
             a, b = core.history_mark(c), core.history_mark(src)
             if b and (not a or a[0] != b[0] or a[1] != b[1]) and not re.search(r"not public", " ".join(c.get(k, "") for k in core.HISTORY_KINDS)):
                 fails.append(f"{c['id']}: History entry differs from the original")
-            elif a and b and a[2] != b[2]:
+            elif a and b and a[2] != (ANYREF.sub(lambda m: f"[[{(names or {}).get(m.group(1), m.group(1))}{m.group(2) or ''}]]", f"[[{b[2]}]]")[2:-2] if b[0] == "moved" else b[2]):
                 fails.append(f"{c['id']}: successor differs from the original")
     if {c["id"] for c in pub_claims} != shown:
         fails.append("the rendered card does not parse back to the same set of claims")
@@ -798,6 +827,16 @@ def export(pub, out_dir, release=False, today=None, quiet=False):
     held = {t: r["reason"] for t, r in results.items() if r["card"] is None}
     cards = {t: r for t, r in results.items() if r["card"] is not None}
     pristine = {t: json.dumps(r["card"], ensure_ascii=False) for t, r in cards.items()}
+    slug_of = {t: r["card"].get("slug") or t for t, r in cards.items()}
+    everyone = set(pub.lib.topics())
+    taken = {}
+    for t in sorted(cards):
+        s = slug_of[t]
+        if s in taken or s in black or (s != t and s in everyone):
+            held[t] = f"its public name '{s}' is already the name of another card"
+            del cards[t]
+        else:
+            taken[s] = t
     # scan what would really go out; a card that falls out changes what the others may link to, so repeat until stable
     while True:
         public = {t: {c["id"] for c in r["card"]["claims"] + r["card"]["history"] if not c.get("pending")} for t, r in cards.items()}
@@ -806,13 +845,22 @@ def export(pub, out_dir, release=False, today=None, quiet=False):
             r = cards[t]
             r["card"] = json.loads(pristine[t])
             orphans = resolve_refs(r["card"], public)
+            names = {x: slug_of[x] for x in cards}
+            rename(r["card"], names)
             fm, sections, claims = r["original"]
             hard, soft = scan_card(pub, r["card"], black, terms, shingles_for(pub, claims, [c.get("quote", "") for c in claims]))
+            if pub.slugs:
+                # a card is known to the public by its slug only: the name it has in the library does not go out
+                inside = everyone - set(names.values())
+                for where, kind, text in payload_strings(r["card"]):
+                    if kind != "url":
+                        hard += [f"{where}: names a card by its name in the library" for n in inside
+                                 if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text)][:1]
             if pub.translate:
                 soft += number_hits((fm, sections, claims, None), core.parse_card((pub.en / f"{t}.md").read_text()))
             left = soft_unacknowledged(soft, r["notes"])
             md = card_markdown(r["card"], pub.site)
-            pf = parity_fails(r["card"], md, r["original"])
+            pf = parity_fails(r["card"], md, r["original"], names)
             reason = None
             if hard:
                 reason = "privacy scan: " + "; ".join(hard[:6])
@@ -839,18 +887,19 @@ def export(pub, out_dir, release=False, today=None, quiet=False):
         (out / rel).write_text(text)
         files[rel] = hashlib.sha256(text.encode()).hexdigest()
     for t in sorted(cards):
-        write(f"cards/{t}.json", json.dumps(cards[t]["card"], ensure_ascii=False, indent=1) + "\n")
-        write(f"cards/{t}.md", cards[t]["markdown"])
-    snapshot = {t: {c["id"]: [c.get("checked", ""), c.get("valid_until", ""), "history" if c.get("kind") else "live"]
-                    for c in r["card"]["claims"] + r["card"]["history"] if not c.get("pending")} for t, r in cards.items()}
-    changes = feed(pub, snapshot, {t: r["card"]["title"] for t, r in cards.items()}, today, release)
+        write(f"cards/{slug_of[t]}.json", json.dumps(cards[t]["card"], ensure_ascii=False, indent=1) + "\n")
+        write(f"cards/{slug_of[t]}.md", cards[t]["markdown"])
+    snapshot = {slug_of[t]: {c["id"]: [c.get("checked", ""), c.get("valid_until", ""), "history" if c.get("kind") else "live"]
+                             for c in r["card"]["claims"] + r["card"]["history"] if not c.get("pending")} for t, r in cards.items()}
+    changes = feed(pub, snapshot, {slug_of[t]: r["card"]["title"] for t, r in cards.items()}, today, release)
     write("changes.json", json.dumps(changes, ensure_ascii=False, indent=1) + "\n")
     index = {"generated": str(today), "site": pub.site, "source_language": pub.source_language if pub.translate else "",
              "domains": {core.DOMAINS_PL.get(k, k): v for k, v in pub.lib.domains.items()},
-             "cards": sorted(cards)}
+             "cards": sorted(slug_of[t] for t in cards)}
     write("index.json", json.dumps(index, ensure_ascii=False, indent=1) + "\n")
     (out / "manifest.json").write_text(json.dumps({"generated": str(today), "files": files}, indent=1) + "\n")
-    report = {"generated": str(today), "public": sorted(cards), "held": dict(sorted(held.items())),
+    report = {"generated": str(today), "public": sorted(cards), "names": {t: slug_of[t] for t in sorted(cards)},
+              "held": dict(sorted(held.items())),
               "behind": {t: r["card"]["waiting"] for t, r in sorted(cards.items()) if r["card"]["status"] == "behind"},
               "claims": sum(len(r["card"]["claims"]) for r in cards.values()),
               "history": sum(len(r["card"]["history"]) for r in cards.values())}
