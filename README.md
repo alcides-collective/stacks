@@ -46,7 +46,7 @@ To look before you write anything: `stacks --config example/stacks.toml serve`.
 
 - **The date belongs to the claim, not to the page.** A card with forty claims does not go stale at once; each
   claim has its own `valid until`, set from the card's domain (30 days for AI tools, a year for law; `[domains]`
-  in `stacks.toml`). The room shows a claim past its date as *unchecked since that date*. Nothing re-checks claims
+  in `stacks.toml`). The room shows a claim past its date as *not rechecked since that date*. Nothing re-checks claims
   automatically: the room shows their state, a person renews them.
 - **Nothing is deleted.** A wrong or outdated claim moves to History with the reason and, where there is one, its
   successor. Its address keeps answering.
