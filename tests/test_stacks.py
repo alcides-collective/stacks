@@ -289,6 +289,18 @@ class Export(Base):
         rep, _ = self.export()
         self.assertIn("lighthouse-lamp", rep["public"])
 
+    def test_tool_paths_need_a_look_and_key_paths_never_pass(self):
+        self.edit("lighthouse-lamp", "The character did not change:", "The keeper's notes sit in ~/.lamp/notes.json. The character did not change:")
+        rep, _ = self.export()
+        self.assertIn("a tool's file location", rep["held"]["lighthouse-lamp"])
+        self.pub.review.mkdir(parents=True, exist_ok=True)
+        (self.pub.review / "lighthouse-lamp.md").write_text("reviewed: 2026-12-04\nack: path:* | the documented default location of the lamp tool\n")
+        rep, _ = self.export()
+        self.assertIn("lighthouse-lamp", rep["public"])
+        self.edit("lighthouse-lamp", "~/.lamp/notes.json", "~/.config/lamp/api-key")
+        rep, _ = self.export()
+        self.assertIn("privacy scan", rep["held"]["lighthouse-lamp"])
+
     def test_long_quote_and_copied_prose_are_soft_hits(self):
         self.pub.long_quote = 40
         rep, _ = self.export()

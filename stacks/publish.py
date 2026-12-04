@@ -305,7 +305,10 @@ KEYS = re.compile(r"sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_
 PAGE_FILE = re.compile(r"\b[a-z0-9][a-z0-9-]*-\d{4}-\d{2}-\d{2}-\d{4}\.md\b")
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,4})?\b")
 PHONE = re.compile(r"(?<![\w/.-])\+\d{2}[ -]?\d{3}[ -]?\d{3}[ -]?\d{3}\b")
-LOCAL_PATH = re.compile(r"(?<![\w.])~/|/Users/[A-Za-z]|/home/[a-z]|\.config/|(?<![\w/])\.env\b|\.claude\b")
+# A path of this machine: a home directory by name, a folder directly under home, or any path that says where a key lives.
+HOME_PATH = re.compile(r"/Users/[A-Za-z]|/home/[a-z]|(?<![\w.])~/[A-Za-z0-9_]|(?<![\w.])~/\S*(?:key|secret|token|credential|passw)|\.config/\S*(?:key|secret|token|credential|passw)", re.I)
+# A conventional place where a tool keeps its files on anyone's machine (~/.codex/hooks.json): worth a look, not a secret.
+TOOL_PATH = re.compile(r"(?<![\w.])~/\.|\.config/|(?<![\w/])\.env\b|\.claude\b")
 MONEY = re.compile(r"\d[\d  .,]*\s?(?:zł|PLN|EUR|USD|GBP|CHF)\b|[$€£]\s?\d|\d\s?[$€£]", re.I)
 SECRET_PARAM = re.compile(r"(?i)(token|key|secret|sig|signature|password|passwd|auth|session)")
 
@@ -378,11 +381,14 @@ def scan_card(pub, card, black, terms, page_shingles=None):
             for term in hard_terms:
                 if re.search(r"(?i)(?<![\w-])" + re.escape(term) + r"(?![\w-])", t):
                     hard.append(f"{where}: private term '{term}'")
-            if kind != "url" and LOCAL_PATH.search(t):
-                if kind == "quote":
-                    soft.append((f"path-in-quote:{where}", f"{where}: a path inside a verbatim quote: {LOCAL_PATH.search(t).group(0)}"))
+            if kind != "url" and (HOME_PATH.search(t) or TOOL_PATH.search(t)):
+                home = HOME_PATH.search(t)
+                if kind == "quote" and not re.search(r"/Users/[A-Za-z]|/home/[a-z]", t):
+                    soft.append((f"path-in-quote:{where}", f"{where}: a path inside a verbatim quote: {(home or TOOL_PATH.search(t)).group(0)}"))
+                elif home:
+                    hard.append(f"{where}: local path in our own text: {home.group(0)}")
                 else:
-                    hard.append(f"{where}: local path in our own text: {LOCAL_PATH.search(t).group(0)}")
+                    soft.append((f"path:{where}", f"{where}: a tool's file location in our own text: {TOOL_PATH.search(t).group(0)}"))
         if kind == "prose":
             own_len += len(text)
             for term in soft_terms:
