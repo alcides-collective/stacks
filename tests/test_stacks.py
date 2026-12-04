@@ -295,9 +295,12 @@ class Export(Base):
         hard, soft = publish.scan_card(self.pub, card, set(), ([], []))
         self.assertEqual(hard, [])
         self.assertEqual([k for k, _ in soft], ["mail-in-url:c1"])
+        card["claims"][0]["source_url"] = "https://archive.portwren.example/list"
         card["claims"][0]["claim"] = "write to keepers@lists.portwren.example"
         hard, _ = publish.scan_card(self.pub, card, set(), ([], []))
         self.assertEqual(hard, ["c1: e-mail address"])
+        card["claims"][0]["claim"] = "the manual's placeholder is username@example.com"   # a reserved domain is nobody's address
+        self.assertEqual(publish.scan_card(self.pub, card, set(), ([], []))[0], [])
 
     def test_a_word_ending_in_sk_is_not_a_key(self):
         self.edit("lighthouse-lamp", "The character did not change:", "See the note a-harness-for-every-task-dynamic-workflows-in-the-lamp-room. The character did not change:")
