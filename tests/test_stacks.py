@@ -289,6 +289,16 @@ class Export(Base):
         rep, _ = self.export()
         self.assertIn("lighthouse-lamp", rep["public"])
 
+    def test_a_list_address_inside_a_source_address_needs_a_look(self):
+        card = {"topic": "x", "title": "t", "description": "d", "aliases": [], "conclusions": [], "history": [],
+                "claims": [{"id": "c1", "claim": "a", "quote": "q", "source_url": "https://archive.example/keepers@lists.portwren.example/msg1.html"}]}
+        hard, soft = publish.scan_card(self.pub, card, set(), ([], []))
+        self.assertEqual(hard, [])
+        self.assertEqual([k for k, _ in soft], ["mail-in-url:c1"])
+        card["claims"][0]["claim"] = "write to keepers@lists.portwren.example"
+        hard, _ = publish.scan_card(self.pub, card, set(), ([], []))
+        self.assertEqual(hard, ["c1: e-mail address"])
+
     def test_a_word_ending_in_sk_is_not_a_key(self):
         self.edit("lighthouse-lamp", "The character did not change:", "See the note a-harness-for-every-task-dynamic-workflows-in-the-lamp-room. The character did not change:")
         rep, _ = self.export()

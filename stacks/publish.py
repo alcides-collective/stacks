@@ -379,7 +379,11 @@ def scan_card(pub, card, black, terms, page_shingles=None):
                     hard.append(f"{where}: source address carries a secret-looking parameter '{k}'")
         for t in variants:
             if EMAIL.search(t):
-                hard.append(f"{where}: e-mail address")
+                if kind == "url":
+                    # the address of a public mailing-list archive carries the list's own address: a person must look
+                    soft.append((f"mail-in-url:{where}", f"{where}: an e-mail address inside the source address: {EMAIL.search(t).group(0)}"))
+                else:
+                    hard.append(f"{where}: e-mail address")
             if KEYS.search(t):
                 hard.append(f"{where}: key or token pattern")
             if PAGE_FILE.search(t):
