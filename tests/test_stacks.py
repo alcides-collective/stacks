@@ -289,6 +289,14 @@ class Export(Base):
         rep, _ = self.export()
         self.assertIn("lighthouse-lamp", rep["public"])
 
+    def test_a_package_version_is_not_an_email(self):
+        self.edit("lighthouse-lamp", "The character did not change:", "The keeper runs lamp@3.0.0 now. The character did not change:")
+        rep, _ = self.export()
+        self.assertIn("lighthouse-lamp", rep["public"])
+        self.edit("lighthouse-lamp", "lamp@3.0.0", "keeper@portwren.example")
+        rep, _ = self.export()
+        self.assertIn("e-mail", rep["held"]["lighthouse-lamp"])
+
     def test_tool_paths_need_a_look_and_key_paths_never_pass(self):
         self.edit("lighthouse-lamp", "The character did not change:", "The keeper's notes sit in ~/.lamp/notes.json. The character did not change:")
         rep, _ = self.export()
