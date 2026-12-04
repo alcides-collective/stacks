@@ -169,6 +169,11 @@ def init(target):
         (root / d).mkdir(parents=True, exist_ok=True)
     (root / "stacks.toml").write_text(DEFAULT_TOML)
     (root / ".gitignore").write_text("pages/\n.lock\nbuild/\n")
+    # the two privacy lists: publishing stops when it cannot read them, so a new library starts with empty ones
+    (root / "publish").mkdir(exist_ok=True)
+    (root / "publish" / "blacklist.txt").write_text("# Topics that are never published, one per line.\n")
+    (root / "publish" / "private-terms.txt").write_text(
+        '# Words that must never appear in public text, one per line. "soft: word" asks for an acknowledgement instead.\n')
     if not (root / ".git").exists() and shutil.which("git"):
         subprocess.run(["git", "init", "-q", str(root)], check=False)
     print(f"New library in {root}. Next: cd {root} && stacks take <topic> /tmp/run-1")

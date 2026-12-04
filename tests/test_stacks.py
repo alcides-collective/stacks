@@ -239,6 +239,14 @@ class Export(Base):
         with self.assertRaises(SystemExit):
             publish.export(self.pub, out, today=TODAY, quiet=True)
 
+    def test_a_new_library_can_publish_at_once(self):
+        new = self.tmp / "fresh"
+        self.assertEqual(quiet(L.init, str(new))[0], 0)
+        self.assertTrue((new / "publish" / "blacklist.txt").exists() and (new / "publish" / "private-terms.txt").exists())
+        pub = publish.Pub(core.Lib.find(str(new / "stacks.toml")))
+        rep = publish.export(pub, self.tmp / "fresh-out", today=TODAY, quiet=True)
+        self.assertEqual(rep["public"], [])
+
     def test_missing_privacy_list_stops_everything(self):
         (self.pub.dir / "blacklist.txt").unlink()
         with self.assertRaises(SystemExit):
