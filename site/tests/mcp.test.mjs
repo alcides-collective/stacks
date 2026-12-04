@@ -1,5 +1,7 @@
 // Talks to a running reading room the way an agent would, with the official MCP client.
-// STACKS_TEST_URL=http://127.0.0.1:4321 node --test tests/   (the example library, STACKS_TODAY=2026-12-04)
+// STACKS_TEST_URL=http://127.0.0.1:4321 STACKS_TEST_LIMIT=300 node --test tests/*.test.mjs
+// against a room started on the example library with STACKS_TODAY=2026-12-04 and STACKS_LIMIT_MCP=300: the tests
+// make more than the default 60 calls a minute, and the last one uses the limit up on purpose.
 // STACKS_TEST_AUTH="user:password" adds basic auth for a closed preview.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,16 +44,55 @@ for (const mode of ['legacy', 'auto']) {
     const list = await call('list_cards', {});
     assert.match(list.as_of, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(list.cards.length > 0);
+    assert.equal(list.total, list.cards.length);
+    assert.equal(list.cards[0].description, undefined);  // the short line; the description comes with detail "full"
+    assert.ok((await call('list_cards', { detail: 'full' })).cards[0].description);
+    const paged = await call('list_cards', { limit: 1 });
+    assert.equal(paged.cards.length, 1);
+    if (list.total > 1) assert.match(paged.hint, /Continue with offset: 1/);
+    const domain = list.cards[0].domain;
+    const some = await call('list_cards', { domain });
+    assert.ok(some.cards.length > 0 && some.cards.every((c) => c.domain === domain));
+    assert.equal(some.total, list.domains[domain]);
+
     const first = list.cards[0].topic;
     const card = await call('get_card', { card: first });
     assert.equal(card.found, true);
     assert.equal(card.data.topic, first);
-    const anyClaim = [...card.data.claims, ...card.data.history][0];
+    assert.ok(card.data.conclusions.length > 0);
+    assert.equal(card.total, card.data.claims.length);  // the short form lists every claim
+    assert.ok(card.data.claims.every((c) => c.ref && c.status && c.valid_until && c.quote === undefined && c.source_url === undefined));
+    assert.match(card.hint, /get_claim/);
+    const full = await call('get_card', { card: first, detail: 'full', limit: 1 });
+    assert.equal(full.data.claims.length, 1);
+    assert.ok(full.data.claims[0].quote);
+    if (card.total > 1) {
+      assert.match(full.hint, /Returned claims 1–1 of \d+\. Continue with offset: 1\./);
+      const second = await call('get_card', { card: first, detail: 'full', limit: 1, offset: 1 });
+      assert.equal(second.data.claims[0].ref, card.data.claims[1].ref);
+      assert.equal(second.data.conclusions, undefined);  // the conclusions come once, with the first page
+    }
+    const anyClaim = [...full.data.claims, ...full.data.history][0];
     const claim = await call('get_claim', { ref: `[[${anyClaim.ref}]]` });
     assert.equal(claim.found, true);
     assert.equal(claim.claim.quote, anyClaim.quote);
-    assert.equal((await call('get_card', { card: 'no-such-card' })).found, false);
-    assert.equal((await call('get_claim', { ref: `${first}#c99999` })).found, false);
+    // an answer that found nothing names the next call
+    const noCard = await call('get_card', { card: 'no-such-card' });
+    assert.equal(noCard.found, false);
+    assert.match(noCard.hint, /search/);
+    const noClaim = await call('get_claim', { ref: `${first}#c99999` });
+    assert.equal(noClaim.found, false);
+    assert.match(noClaim.hint, new RegExp(`get_card with card "${first}"`));
+    assert.match((await call('get_claim', { ref: 'not a reference' })).hint, /topic#cN/);
+    const word = card.data.title.split(/\s+/).find((w) => /^[a-z]{5,}$/i.test(w)) || first.split('-')[0];
+    const inCard = await call('search', { query: word, card: first, limit: 50 });
+    assert.ok(inCard.total > 0);
+    assert.ok([...inCard.cards.map((c) => c.topic), ...inCard.claims.map((c) => c.card)].every((t) => t === first));
+    assert.equal(inCard.returned, inCard.cards.length + inCard.claims.length);
+    const cutShort = await call('search', { query: word, limit: 1 });
+    if (cutShort.total > 1) assert.match(cutShort.hint, /Returned hits 1–1 of \d+\. Continue with offset: 1/);
+    assert.match((await call('search', { query: 'zzqqxxjj' })).hint, /list_cards/);
+    assert.match((await call('search', { query: word, card: 'no-such-card' })).hint, /No public card/);
     const refs = await call('check_references', { refs: [anyClaim.ref, `${first}#c99999`, 'no-such-card#c1', 'not a reference'] });
     assert.equal(refs.summary.not_found, 3);
     assert.equal(refs.summary.live + refs.summary.history, 1);
@@ -78,10 +119,21 @@ for (const mode of ['legacy', 'auto']) {
   });
 }
 
-test('invalid arguments are refused', async () => {
+test('invalid arguments are refused, and so is an argument the tool does not have', async () => {
   const client = await connect('auto');
-  const r = await client.callTool({ name: 'check_references', arguments: { refs: Array(201).fill('a#c1') } }).catch((e) => ({ isError: true, e }));
-  assert.ok(r.isError);
+  const refuse = async (name, args) => {
+    const r = await client.callTool({ name, arguments: args }).catch((e) => ({ isError: true, content: [{ text: String(e.message) }] }));
+    assert.ok(r.isError, `${name} ${JSON.stringify(args).slice(0, 80)}`);
+    return (r.content || []).map((x) => x.text || '').join(' ');
+  };
+  await refuse('check_references', { refs: Array(201).fill('a#c1') });
+  // a filter that is silently dropped reads as a filtered answer; the refusal names the argument
+  assert.match(await refuse('search', { query: 'lamp', domain: 'law' }), /domain/);
+  assert.match(await refuse('list_cards', { query: 'lamp' }), /query/);
+  assert.match(await refuse('get_card', { card: 'x', claims: 'all' }), /claims/);
+  await refuse('list_cards', { domain: 'no-such-domain' });
+  const { tools } = await client.listTools();
+  for (const t of tools) assert.equal(t.inputSchema.additionalProperties, false, t.name);
   await client.close();
 });
 

@@ -38,11 +38,17 @@ older clients that start with `initialize`, without sessions.
 
 | tool | arguments | returns |
 |---|---|---|
-| `search` | `query`, `limit` | matching claims (with quote, source, status) and cards |
-| `list_cards` | | every card with counts of valid, unchecked and History claims |
-| `get_card` | `card` | one card in full |
+| `search` | `query`, `limit` (10), `offset`, `card` | the best hits: claims in full (sentence, quote, source, dates, status) and cards (title, description) |
+| `list_cards` | `domain`, `detail`, `offset`, `limit` (100) | the catalogue, one short line per card with its claim counts; `detail: "full"` adds description, other names, url |
+| `get_card` | `card`, `detail`, `offset`, `limit` | the conclusions and every claim as a short line; `detail: "full"` gives the claims with quote and source, 40 at a time |
 | `get_claim` | `ref` (`card#cN`) | one claim: sentence, quote, source, dates, status today |
 | `check_references` | `refs` (up to 200) | for each `card#cN`: `live` (with its status), `history` (with the reason and successor) or `not_found` |
+
+The answers are written for a model that pays for every character it reads. The default is the short form: the
+largest card of a 35-card library is about 94,000 characters in full and 39,000 as conclusions and claim lines,
+the median card 30,000 and 13,000. An answer that was cut says so in `hint` and names the next call ("Returned claims 1–40 of 129. Continue
+with offset: 40."); an answer that found nothing says where to look. An argument a tool does not have is refused
+with its name, never dropped: a filter that is silently ignored reads as a filtered answer.
 
 Every tool carries `title`, `readOnlyHint: true` and an output schema, and returns structured content together with
 the same JSON as text. `check_references` is the remote twin of `stacks refs`: an agent that wrote a document
@@ -97,9 +103,13 @@ from its quickstart when you submit; the description is limited to 100 character
   "name": "org.example/stacks",
   "description": "Research cards: every claim with a source, a verbatim quote and a valid-until date.",
   "version": "1.0.0",
+  "websiteUrl": "https://your.site",
   "remotes": [{ "type": "streamable-http", "url": "https://your.site/mcp" }]
 }
 ```
+
+Every publication needs a new `version`. Put the same number into `stacks.toml` as `mcp_version` under `[site]`,
+and the server reports it too; without it the server reports the version of the tool's own MCP code.
 
 A name in your domain's namespace (`com.example.stacks/…` for `stacks.example.com`) is proved by a file at
 `/.well-known/mcp-registry-auth`. Generate a key pair as the registry's authentication guide says, put the public

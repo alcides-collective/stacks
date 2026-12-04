@@ -110,8 +110,24 @@ async function call(name, args) {
     }
   }
 }
-scan('MCP list_cards', await call('list_cards', {}));
+for (let offset = 0; ; offset += 200) {
+  const out = await call('list_cards', { detail: 'full', limit: 200, offset });
+  scan('MCP list_cards', out);
+  const got = JSON.parse(out).structured;
+  if (!got || offset + got.returned >= got.total) break;
+}
+// every public card as the MCP server gives it: the short form, then the claims with quotes page by page
+for (const c of cards) {
+  scan(`MCP get_card ${c.topic}`, await call('get_card', { card: c.topic }));
+  for (let offset = 0; ; ) {
+    const out = await call('get_card', { card: c.topic, detail: 'full', limit: 200, offset });
+    scan(`MCP get_card ${c.topic} in full`, out);
+    const got = JSON.parse(out).structured;
+    if (!got || !got.returned || (offset += got.returned) >= got.total) break;
+  }
+}
 const noCard = blank(await call('get_card', { card: NONCE }), NONCE);
+const noSearch = blank(await call('search', { query: 'claim', card: NONCE }), NONCE);
 const noClaim = blank(await call('get_claim', { ref: `${NONCE}#c1` }), NONCE);
 for (const n of names) {
   const q = odd(n.s);
@@ -119,6 +135,7 @@ for (const n of names) {
 }
 for (const n of kebab) {
   if (blank(await call('get_card', { card: n.s }), n.s) !== noCard) hits.push(`${n.label}: MCP get_card answers unlike for a name that never existed`);
+  if (blank(await call('search', { query: 'claim', card: n.s }), n.s) !== noSearch) hits.push(`${n.label}: MCP search inside it answers unlike for a name that never existed`);
   if (blank(await call('get_claim', { ref: `${n.s}#c1` }), n.s) !== noClaim) hits.push(`${n.label}: MCP get_claim answers unlike for a name that never existed`);
 }
 for (let i = 0; i < kebab.length; i += 150) {
